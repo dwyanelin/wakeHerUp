@@ -214,11 +214,11 @@ class Home extends Component{
 	}
 
 	getLive=()=>{//需要直播者的channelId和開發者的google api key
-		fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=UCpnZDChii8ilPTOec5BF7Kg&eventType=live&type=video&key=AIzaSyACeRvnmXJ_fD8AA0da-nJ-Vv4e6ExRL-8")
+		fetch("/api/getLive")
 		.then(res=>res.json())
 		.then(result=>{
-			if(result.items.length>0){
-				this.setState({liveId:result.items[0].id.videoId});
+			if(result.liveId){
+				this.setState({liveId:result.liveId});
 			}
 		});
 	};

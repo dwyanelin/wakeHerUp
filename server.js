@@ -85,6 +85,19 @@ router.get("/getYoutube", (req, res)=>{
 		return res.status(500).json({success:false, error:error.message});
 	});
 });
+//get live videoId (API key stays server-side)
+router.get("/getLive", async (req, res)=>{
+	try{
+		if(!process.env.YOUTUBE_API_KEY) throw new Error('YOUTUBE_API_KEY is not set.');
+		const service=google.youtube({version:'v3', auth:process.env.YOUTUBE_API_KEY});
+		const searchRes=await service.search.list({part:['snippet'], channelId:'UCpnZDChii8ilPTOec5BF7Kg', eventType:'live', type:['video']});
+		const items=searchRes.data.items||[];
+		return res.json({success:true, liveId:items.length>0?items[0].id.videoId:null});
+	}catch(error){
+		console.log("server.router.getLive:", error);
+		return res.status(500).json({success:false, error:error.message});
+	}
+});
 //get全域alarm變數
 router.get("/getAlarm", (req, res)=>{
 	return res.json({success:true, alarm});
