@@ -8,10 +8,10 @@ var OAuth2=google.auth.OAuth2;
 var SCOPES=['https://www.googleapis.com/auth/youtube.readonly'];
 //var TOKEN_DIR=(process.env.HOME || process.env.HOMEPATH || process.env.USERPROFILE)+'/.credentials/';
 //var TOKEN_PATH=TOKEN_DIR+'wakeHerUp.json';
-var TOKEN_PATH='wakeHerUp.json';
+var TOKEN_PATH=process.env.GOOGLE_TOKEN_PATH||'wakeHerUp.json'; // untracked local file, see .gitignore
 
 // Load client secrets from a local file.
-fs.readFile('client_secret.json', function processClientSecrets(err, content){
+fs.readFile(process.env.GOOGLE_CLIENT_SECRET_PATH||'client_secret.json', function processClientSecrets(err, content){
 	if(err){
 		console.log('Error loading client secret file:'+err);
 		return;

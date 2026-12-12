@@ -24,10 +24,15 @@ var OAuth2=google.auth.OAuth2;
 
 //先認證再get channel再get videoIds，傳回前端.map show每個紀錄片
 async function getYoutube(){
-	const content=await readFile('client_secret.json', 'utf8');
-	const credentials=JSON.parse(content);
+	let credentials;
+	if(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET){
+		credentials={installed:{client_id:process.env.GOOGLE_CLIENT_ID, client_secret:process.env.GOOGLE_CLIENT_SECRET, redirect_uris:[process.env.GOOGLE_REDIRECT_URI||'urn:ietf:wg:oauth:2.0:oob']}};
+	}else{
+		// Local development fallback: keep client_secret.json untracked (see .gitignore).
+		credentials=JSON.parse(await readFile(process.env.GOOGLE_CLIENT_SECRET_PATH||'client_secret.json', 'utf8'));
+	}
 	const oauth2Client=new OAuth2(credentials.installed.client_id, credentials.installed.client_secret, credentials.installed.redirect_uris[0]);
-	const token=await readFile("wakeHerUp.json", 'utf8');
+	const token=process.env.GOOGLE_TOKEN_JSON||await readFile(process.env.GOOGLE_TOKEN_PATH||"wakeHerUp.json", 'utf8');
 	oauth2Client.setCredentials(JSON.parse(token));
 	const service=google.youtube({version:'v3', auth:oauth2Client});
 	const channelRes=await service.channels.list({part:['contentDetails'], id:['UCpnZDChii8ilPTOec5BF7Kg']});
@@ -46,11 +51,14 @@ async function getYoutube(){
 /* google api youtube authentication ********************/
 
 
-//mLab MongoDB database url
-const dbRoute="mongodb://dwyanelin:1q2w3e4r@ds149404.mlab.com:49404/asdf";
+// MongoDB connection string comes from the environment only.
 
 //connect
-mongoose.connect(process.env.MONGODB_URI||dbRoute).catch(error=>console.error("MongoDB connection error:", error));
+if(process.env.MONGODB_URI){
+	mongoose.connect(process.env.MONGODB_URI).catch(error=>console.error("MongoDB connection error:", error));
+}else{
+	console.error("MONGODB_URI is not set; skipping database connection.");
+}
 let db=mongoose.connection;
 db.once("open", ()=>console.log("connected to the database"));
 db.on("error", console.error.bind(console, "MongoDB connection error:"));
