@@ -17,24 +17,17 @@ const readFile=promisify(fs.readFile);
 
 let alarm="07:00";//全域鬧鐘預設值
 
-/******************** google api youtube authentication ********************/
-//https://developers.google.com/youtube/v3/quickstart/nodejs
+/******************** YouTube Data API ********************/
+// This only reads a public channel's uploads playlist, so a restricted
+// YouTube Data API v3 key is enough; no OAuth client or user token is needed.
 var {google}=require('googleapis');
-var OAuth2=google.auth.OAuth2;
 
-//先認證再get channel再get videoIds，傳回前端.map show每個紀錄片
+//get channel再get videoIds，傳回前端.map show每個紀錄片
 async function getYoutube(){
-	let credentials;
-	if(process.env.GOOGLE_CLIENT_ID&&process.env.GOOGLE_CLIENT_SECRET){
-		credentials={installed:{client_id:process.env.GOOGLE_CLIENT_ID, client_secret:process.env.GOOGLE_CLIENT_SECRET, redirect_uris:[process.env.GOOGLE_REDIRECT_URI||'urn:ietf:wg:oauth:2.0:oob']}};
-	}else{
-		// Local development fallback: keep client_secret.json untracked (see .gitignore).
-		credentials=JSON.parse(await readFile(process.env.GOOGLE_CLIENT_SECRET_PATH||'client_secret.json', 'utf8'));
+	if(!process.env.YOUTUBE_API_KEY){
+		throw new Error('YOUTUBE_API_KEY is not set.');
 	}
-	const oauth2Client=new OAuth2(credentials.installed.client_id, credentials.installed.client_secret, credentials.installed.redirect_uris[0]);
-	const token=process.env.GOOGLE_TOKEN_JSON||await readFile(process.env.GOOGLE_TOKEN_PATH||"wakeHerUp.json", 'utf8');
-	oauth2Client.setCredentials(JSON.parse(token));
-	const service=google.youtube({version:'v3', auth:oauth2Client});
+	const service=google.youtube({version:'v3', auth:process.env.YOUTUBE_API_KEY});
 	const channelRes=await service.channels.list({part:['contentDetails'], id:['UCpnZDChii8ilPTOec5BF7Kg']});
 	const channels=channelRes.data.items||[];
 	if(channels.length===0) throw new Error('No channel found.');
@@ -48,7 +41,7 @@ async function getYoutube(){
 	videos.sort((a,b)=>new Date(b.snippet.publishedAt)-new Date(a.snippet.publishedAt));
 	return videos.map(e=>e.snippet.resourceId.videoId);
 }
-/* google api youtube authentication ********************/
+/* YouTube Data API ********************/
 
 
 // MongoDB connection string comes from the environment only.
@@ -87,7 +80,10 @@ router.get("/getTime", async (req, res)=>{
 router.get("/getYoutube", (req, res)=>{
 	return getYoutube()
 	.then(videoIds=>res.json({success:true, videoIds}))
-	.catch(error=>console.log("server.router.getYoutube:", error));
+	.catch(error=>{
+		console.log("server.router.getYoutube:", error);
+		return res.status(500).json({success:false, error:error.message});
+	});
 });
 //get全域alarm變數
 router.get("/getAlarm", (req, res)=>{
