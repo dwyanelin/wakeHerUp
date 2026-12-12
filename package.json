@@ -5,8 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server",
-    "heroku-postbuild": "npm install --prefix client && npm run build --prefix client",
-    "dev": "npm run build --prefix client && node server"
+    "heroku-postbuild": "pnpm --filter client build",
+    "dev": "pnpm --filter client build && node server"
   },
   "keywords": [
     "wake",
@@ -24,16 +24,5 @@
   "engines": {
     "node": ">=18"
   },
-  "overrides": {
-    "websocket-driver": "^0.8.3",
-    "css-what": "^8.0.0",
-    "nth-check": "^2.1.1",
-    "postcss": "^8.5.0",
-    "serialize-javascript": "^7.0.0",
-    "uuid": "^11.0.0",
-    "glob": "^14.0.6",
-    "svgo": "^3.3.2",
-    "underscore": "^1.13.7",
-    "minimatch": "^11.0.12"
-  }
+  "packageManager": "pnpm@12.29.0"
 }
