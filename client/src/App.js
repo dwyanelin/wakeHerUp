@@ -1,9 +1,9 @@
 // /client/App.js
 import React, {Component} from "react";//react基本配備
-import { BrowserRouter as Router, Route, Link } from "react-router-dom";//根據網址顯示不同Component
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";//根據網址顯示不同Component
 import axios from "axios";//丟post到server
 import YouTube from 'react-youtube';//youtube Component
-import YouTubePlayer from 'react-player/lib/players/YouTube';//顯而易見
+import YouTubePlayer from 'react-player/youtube';//顯而易見
 import Cookies from 'universal-cookie';//投票一天一次
 
 import Alarm from "./Component/Alarm";//鬧鐘影片Component
@@ -12,18 +12,18 @@ import Records from "./Component/Records";//讀記錄檔Component
 import './css/wakeHerUp.css';//首頁css設定
 import Background from './image/background.jpg';//背景圖
 
-const {DateTime}=require("luxon");//判斷輸入isDate
+import {DateTime} from "luxon";//判斷輸入isDate
 
-var schedule=require('node-schedule');//排程每天0點getAlarm
+import {scheduleAtMidnight} from "./schedule";//排程每天0點getAlarm
 
 function App(){
 	return (
 		<Router>
-			<div>
-				<Route exact path="/" component={Home} />
-				<Route path="/alarm" component={Alarm} />
-				<Route path="/records" component={Records} />
-			</div>
+			<Routes>
+				<Route path="/" element={<Home />} />
+				<Route path="/alarm" element={<Alarm />} />
+				<Route path="/records" element={<Records />} />
+			</Routes>
 		</Router>
 	);
 }
@@ -40,7 +40,9 @@ class Home extends Component{
 		intervalIsSet:false,//每秒get DB存取的時間池
 	};
 
-	secondPage=React.createRef();//第二頁的ref，按首頁vote會捲動至第二頁
+	secondPage=React.createRef();
+	hourInput=React.createRef();
+	minuteInput=React.createRef();//第二頁的ref，按首頁vote會捲動至第二頁
 
 	componentDidMount(){
 		this.getLive();//一進頁面0秒get live
@@ -65,7 +67,7 @@ class Home extends Component{
 		.then(res=>this.setState({alarm:res.alarm}))
 		.catch(error=>console.log("Home.componentDidMount.getAlarm", error));
 
-		schedule.scheduleJob('0 0 * * *', async ()=>{//second, minute, hour, day of month, month, day of week
+		scheduleAtMidnight(async ()=>{//second, minute, hour, day of month, month, day of week
 			fetch("/api/getAlarm")
 			.then(res=>res.json())
 			.then(res=>{console.log(res);this.setState({alarm:res.alarm})})
@@ -132,42 +134,42 @@ class Home extends Component{
 					<div style={{flex:1, display:"flex", flexDirection:"column", justifyContent:"center", fontFamily:"helvetica-w01-light,sans-serif", fontSize:15, color:"#fff"}}>{/*左*/}
 						<span style={{width:242, marginBottom:40}}>Waking up is a private issue for every individual, and by giving away the initiative of deciding when to	wake up to the internet community, truly blends the artist herself into the society, and lets the audiences experience the most intimate dominance over one human being.</span>
 						<span style={{width:242, marginBottom:40}}>By programming the automatic-set-up alarm, the artist will be woken without previously knowing when. Once the artist is woken, she can’t return sleeping; if she wakes earlier than the alarm, she has to stay on the bed till the voted time.</span>
-						<form style={{display:"flex", justifyContent:"center", alignItems:"center", width:236, height:67, color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", border:"2px solid #fff"}} ref="form">{/*左下*/}
+						<form style={{display:"flex", justifyContent:"center", alignItems:"center", width:236, height:67, color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", border:"2px solid #fff"}} >{/*左下*/}
 							<input
 								type="text"
 								onChange={e=>{
 									this.setState({hour:e.target.value});
 									if(e.target.value.length===2){
-										this.refs.minute.focus();
+										this.minuteInput.current.focus();
 									}
 								}}
 								placeholder={minute===""?"Type":""}
 								style={{border:0, backgroundColor:"inherit", textAlign:"right", color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", width:107, height:67}}
 								maxLength="2"
-								ref="hour"
+								ref={this.hourInput}
 								onKeyDown={e=>{
 									if(e.keyCode===39&&e.target.selectionStart===hour.length){//Right Arrow
 										setTimeout(()=>{
-											this.refs.minute.focus();
+											this.minuteInput.current.focus();
 										}, 1);
 									}
 									if(e.keyCode===13){//enter
-										this.refs.minute.focus();
+										this.minuteInput.current.focus();
 									}
 								}}
 							/>
-							<span onClick={()=>this.refs.hour.focus()} style={{height:67, display:"flex", alignItems:"center"}}>&nbsp;:&nbsp;</span>
+							<span onClick={()=>this.hourInput.current.focus()} style={{height:67, display:"flex", alignItems:"center"}}>&nbsp;:&nbsp;</span>
 							<input
 								type="text"
 								onChange={e=>this.setState({minute:e.target.value})}
 								placeholder={hour===""?"here":""}
 								style={{border:0, backgroundColor:"inherit", textAlign:"left", color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", width:107, height:67}}
 								maxLength="2"
-								ref="minute"
+								ref={this.minuteInput}
 								onKeyDown={e=>{
 									if(e.keyCode===37&&e.target.selectionStart===0){//Left Arrow
 										setTimeout(()=>{
-											this.refs.hour.focus();
+											this.hourInput.current.focus();
 										}, 1);
 									}
 									if(e.keyCode===13){
@@ -175,7 +177,7 @@ class Home extends Component{
 									}
 									if(e.keyCode===8&&e.target.selectionStart===0){//back
 										setTimeout(()=>{
-											this.refs.hour.focus();
+											this.hourInput.current.focus();
 										}, 1);
 									}
 								}}
@@ -205,7 +207,7 @@ class Home extends Component{
 							</div>
 						))}
 					</div>{/*下*/}
-					<div style={{alignSelf:"flex-end", margin:20, fontFamily:"helvetica-w01-light,sans-serif", fontSize:16, display:"flex", justifyContent:"space-between", alignItems:"center", width:260}}><a href="https://www.yihsinchu.com/" target="_blank" style={{color:"#fff", textDecoration:"none"}}>https://www.yihsinchu.com/</a><a href="https://www.instagram.com/yihsin_chu/?hl=ja" target="_blank"><img src={require("./image/instagram.png")} style={{width:50, height:50}}/></a></div>
+					<div style={{alignSelf:"flex-end", margin:20, fontFamily:"helvetica-w01-light,sans-serif", fontSize:16, display:"flex", justifyContent:"space-between", alignItems:"center", width:260}}><a href="https://www.yihsinchu.com/" target="_blank" rel="noopener noreferrer" style={{color:"#fff", textDecoration:"none"}}>https://www.yihsinchu.com/</a><a href="https://www.instagram.com/yihsin_chu/?hl=ja" target="_blank" rel="noopener noreferrer"><img src={require("./image/instagram.png")} style={{width:50, height:50}} alt="Instagram"/></a></div>
 				</div>{/*第三頁*/}
 			</div>
 		);

@@ -1,7 +1,7 @@
 import React, {Component} from "react";
-import YouTubePlayer from 'react-player/lib/players/YouTube';
+import YouTubePlayer from 'react-player/youtube';
 
-var schedule=require('node-schedule');
+import {scheduleAtMidnight} from "../schedule";
 
 export default class Alarm extends Component{
 	state={
@@ -43,7 +43,7 @@ export default class Alarm extends Component{
 		.catch(error=>console.log("Home.componentDidMount.getAlarm", error));
 
 		//get new alarm clock every midnight.
-		schedule.scheduleJob('0 0 * * *', async ()=>{//second, minute, hour, day of month, month, day of week
+		scheduleAtMidnight(async ()=>{//second, minute, hour, day of month, month, day of week
 			fetch("/api/getAlarm")
 			.then(res=>res.json())
 			.then(res=>{
