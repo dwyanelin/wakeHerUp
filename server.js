@@ -17,19 +17,17 @@ const readFile=promisify(fs.readFile);
 
 let alarm="07:00";//全域鬧鐘預設值
 
-/******************** google api youtube authentication ********************/
-//https://developers.google.com/youtube/v3/quickstart/nodejs
+/******************** YouTube Data API ********************/
+// This only reads a public channel's uploads playlist, so a restricted
+// YouTube Data API v3 key is enough; no OAuth client or user token is needed.
 var {google}=require('googleapis');
-var OAuth2=google.auth.OAuth2;
 
-//先認證再get channel再get videoIds，傳回前端.map show每個紀錄片
+//get channel再get videoIds，傳回前端.map show每個紀錄片
 async function getYoutube(){
-	const content=await readFile('client_secret.json', 'utf8');
-	const credentials=JSON.parse(content);
-	const oauth2Client=new OAuth2(credentials.installed.client_id, credentials.installed.client_secret, credentials.installed.redirect_uris[0]);
-	const token=await readFile("wakeHerUp.json", 'utf8');
-	oauth2Client.setCredentials(JSON.parse(token));
-	const service=google.youtube({version:'v3', auth:oauth2Client});
+	if(!process.env.YOUTUBE_API_KEY){
+		throw new Error('YOUTUBE_API_KEY is not set.');
+	}
+	const service=google.youtube({version:'v3', auth:process.env.YOUTUBE_API_KEY});
 	const channelRes=await service.channels.list({part:['contentDetails'], id:['UCpnZDChii8ilPTOec5BF7Kg']});
 	const channels=channelRes.data.items||[];
 	if(channels.length===0) throw new Error('No channel found.');
@@ -43,14 +41,17 @@ async function getYoutube(){
 	videos.sort((a,b)=>new Date(b.snippet.publishedAt)-new Date(a.snippet.publishedAt));
 	return videos.map(e=>e.snippet.resourceId.videoId);
 }
-/* google api youtube authentication ********************/
+/* YouTube Data API ********************/
 
 
-//mLab MongoDB database url
-const dbRoute="mongodb://dwyanelin:1q2w3e4r@ds149404.mlab.com:49404/asdf";
+// MongoDB connection string comes from the environment only.
 
 //connect
-mongoose.connect(process.env.MONGODB_URI||dbRoute).catch(error=>console.error("MongoDB connection error:", error));
+if(process.env.MONGODB_URI){
+	mongoose.connect(process.env.MONGODB_URI).catch(error=>console.error("MongoDB connection error:", error));
+}else{
+	console.error("MONGODB_URI is not set; skipping database connection.");
+}
 let db=mongoose.connection;
 db.once("open", ()=>console.log("connected to the database"));
 db.on("error", console.error.bind(console, "MongoDB connection error:"));
@@ -79,7 +80,23 @@ router.get("/getTime", async (req, res)=>{
 router.get("/getYoutube", (req, res)=>{
 	return getYoutube()
 	.then(videoIds=>res.json({success:true, videoIds}))
-	.catch(error=>console.log("server.router.getYoutube:", error));
+	.catch(error=>{
+		console.log("server.router.getYoutube:", error);
+		return res.status(500).json({success:false, error:error.message});
+	});
+});
+//get live videoId (API key stays server-side)
+router.get("/getLive", async (req, res)=>{
+	try{
+		if(!process.env.YOUTUBE_API_KEY) throw new Error('YOUTUBE_API_KEY is not set.');
+		const service=google.youtube({version:'v3', auth:process.env.YOUTUBE_API_KEY});
+		const searchRes=await service.search.list({part:['snippet'], channelId:'UCpnZDChii8ilPTOec5BF7Kg', eventType:'live', type:['video']});
+		const items=searchRes.data.items||[];
+		return res.json({success:true, liveId:items.length>0?items[0].id.videoId:null});
+	}catch(error){
+		console.log("server.router.getLive:", error);
+		return res.status(500).json({success:false, error:error.message});
+	}
 });
 //get全域alarm變數
 router.get("/getAlarm", (req, res)=>{

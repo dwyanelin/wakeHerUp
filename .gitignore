@@ -10,3 +10,8 @@ npm-debug.log
 # Docker
 Dockerfile
 docker-compose.yml
+
+# Credentials (never commit)
+client_secret.json
+wakeHerUp.json
+.env
