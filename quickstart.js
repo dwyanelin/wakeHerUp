@@ -39,7 +39,7 @@ function authorize(credentials, callback){
 			getNewToken(oauth2Client, callback);
 		}
 		else{
-			oauth2Client.credentials=JSON.parse(token);
+			oauth2Client.setCredentials(JSON.parse(token));
 			callback(oauth2Client);
 		}
 	});
@@ -65,15 +65,11 @@ function getNewToken(oauth2Client, callback){
 	});
 	rl.question('Enter the code from that page here:', function(code){
 		rl.close();
-		oauth2Client.getToken(code, function(err, token){
-			if(err){
-				console.log('Error while trying to retrieve access token', err);
-				return;
-			}
-			oauth2Client.credentials=token;
+		oauth2Client.getToken(code).then(({tokens:token})=>{
+			oauth2Client.setCredentials(token);
 			storeToken(token);
 			callback(oauth2Client);
-		});
+		}).catch(err=>console.log('Error while trying to retrieve access token', err));
 	});
 }
 
@@ -103,42 +99,29 @@ function storeToken(token){
  *
  * @param {google.auth.OAuth2} auth An authorized OAuth2 client.
  */
-function getChannel(auth){
-	var service=google.youtube('v3');
-	service.channels.list({
-		auth:auth,
-		part:'contentDetails',
-		forUsername:'GoogleDevelopers'
-	}, function(err, response){
-		if(err){
-			console.log('The API returned an error:'+err);
-			return;
-		}
-		var channels=response.data.items;
+async function getChannel(auth){
+	var service=google.youtube({version:'v3', auth:auth});
+	try{
+		const response=await service.channels.list({part:['contentDetails'], forUsername:'GoogleDevelopers'});
+		var channels=response.data.items||[];
 		if(channels.length===0){
 			console.log('No channel found.');
+			return;
 		}
-		else{
-			console.log(channels);
-			service.playlistItems.list({
-				auth:auth,
-				part:'snippet',
-				playlistId:channels[0].contentDetails.relatedPlaylists.uploads,
-				maxResults:50
-			}, function(err, response){
-				if(err){
-					console.log('The API(playlistItems) returned an error:'+err);
-					return;
-				}
-				var videos=response.data.items;
-				if(videos.length===0){
-					console.log('No video found.');
-				}
-				else{
-					videos.sort((a,b)=>new Date(b.snippet.publishedAt)-new Date(a.snippet.publishedAt));
-					videos.forEach(e=>console.log(e.snippet.resourceId.videoId));
-				}
-			});
+		console.log(channels);
+		const playlistResponse=await service.playlistItems.list({
+			part:['snippet'],
+			playlistId:channels[0].contentDetails.relatedPlaylists.uploads,
+			maxResults:50
+		});
+		var videos=playlistResponse.data.items||[];
+		if(videos.length===0){
+			console.log('No video found.');
+			return;
 		}
-	});
+		videos.sort((a,b)=>new Date(b.snippet.publishedAt)-new Date(a.snippet.publishedAt));
+		videos.forEach(e=>console.log(e.snippet.resourceId.videoId));
+	}catch(err){
+		console.log('The API returned an error:'+err);
+	}
 }
