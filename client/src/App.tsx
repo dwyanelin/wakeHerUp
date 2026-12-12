@@ -29,8 +29,19 @@ function App(){
 	);
 }
 
-class Home extends Component{
-	state={
+interface HomeState{
+	liveId:string|null;
+	alarm:string;
+	hour:string;
+	minute:string;
+	times:{time:string}[];
+	videoIds:string[];
+	intervalIsSetYoutube:ReturnType<typeof setInterval>|false|null;
+	intervalIsSet:ReturnType<typeof setInterval>|false|null;
+}
+
+class Home extends Component<Record<string, never>, HomeState>{
+	state:HomeState={
 		liveId:null,//live時影片的id，每5秒會抓一次，開播時使用者也能迅速看到
 		alarm:"",//如果鬧鐘時間還沒到，首頁右上角就會顯示
 		hour:"",//投票輸入的小時
@@ -41,9 +52,9 @@ class Home extends Component{
 		intervalIsSet:false,//每秒get DB存取的時間池
 	};
 
-	secondPage=React.createRef();
-	hourInput=React.createRef();
-	minuteInput=React.createRef();//第二頁的ref，按首頁vote會捲動至第二頁
+	secondPage=React.createRef<HTMLDivElement>();
+	hourInput=React.createRef<HTMLInputElement>();
+	minuteInput=React.createRef<HTMLInputElement>();//第二頁的ref，按首頁vote會捲動至第二頁
 
 	componentDidMount(){
 		this.getLive();//一進頁面0秒get live
@@ -91,7 +102,7 @@ class Home extends Component{
 	render(){
 		const {liveId, alarm, hour, minute, times, videoIds}=this.state;
 		var alarmDateEnd=new Date();//用來計算是否還在鬧鐘時間內，大於下1分鐘0秒才算超過，所以+1
-		alarmDateEnd.setUTCHours(alarm.split(":")[0]);//顯示判斷同步英國時間，英國0~7台灣8~15
+		alarmDateEnd.setUTCHours(+alarm.split(":")[0]);//顯示判斷同步英國時間，英國0~7台灣8~15
 		alarmDateEnd.setUTCMinutes(+alarm.split(":")[1]+1);//setUTC就是用+0的時區去設定剛好是英國
 		alarmDateEnd.setUTCSeconds(0);
 		var now=new Date();//跟alarmDateEnd比較
@@ -126,7 +137,7 @@ class Home extends Component{
 								<div>starts from</div>
 								<div>00:00.</div></div>)}
 							</div>
-							<a style={{fontFamily:"helvetica-w01-light,sans-serif", fontSize:19, cursor:"pointer", textDecoration:"underline", marginRight:130}} onClick={()=>window.scroll({top:this.secondPage.current.offsetTop, behavior:'smooth'})} className="narrowScreenScroll">Vote when she will be woken &gt;</a>
+							<a style={{fontFamily:"helvetica-w01-light,sans-serif", fontSize:19, cursor:"pointer", textDecoration:"underline", marginRight:130}} onClick={()=>window.scroll({top:this.secondPage.current?.offsetTop ?? 0, behavior:'smooth'})} className="narrowScreenScroll">Vote when she will be woken &gt;</a>
 						</div>{/*下右*/}
 					</div>{/*下*/}
 				</div>{/*第一頁*/}
@@ -141,44 +152,44 @@ class Home extends Component{
 								onChange={e=>{
 									this.setState({hour:e.target.value});
 									if(e.target.value.length===2){
-										this.minuteInput.current.focus();
+										this.minuteInput.current?.focus();
 									}
 								}}
 								placeholder={minute===""?"Type":""}
 								style={{border:0, backgroundColor:"inherit", textAlign:"right", color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", width:107, height:67}}
-								maxLength="2"
+								maxLength={2}
 								ref={this.hourInput}
 								onKeyDown={e=>{
-									if(e.keyCode===39&&e.target.selectionStart===hour.length){//Right Arrow
+									if(e.keyCode===39&&e.currentTarget.selectionStart===hour.length){//Right Arrow
 										setTimeout(()=>{
-											this.minuteInput.current.focus();
+											this.minuteInput.current?.focus();
 										}, 1);
 									}
 									if(e.keyCode===13){//enter
-										this.minuteInput.current.focus();
+										this.minuteInput.current?.focus();
 									}
 								}}
 							/>
-							<span onClick={()=>this.hourInput.current.focus()} style={{height:67, display:"flex", alignItems:"center"}}>&nbsp;:&nbsp;</span>
+							<span onClick={()=>this.hourInput.current?.focus()} style={{height:67, display:"flex", alignItems:"center"}}>&nbsp;:&nbsp;</span>
 							<input
 								type="text"
 								onChange={e=>this.setState({minute:e.target.value})}
 								placeholder={hour===""?"here":""}
 								style={{border:0, backgroundColor:"inherit", textAlign:"left", color:"#fff", font:"normal normal 700 30px/1.4em helvetica-w01-light,sans-serif", width:107, height:67}}
-								maxLength="2"
+								maxLength={2}
 								ref={this.minuteInput}
 								onKeyDown={e=>{
-									if(e.keyCode===37&&e.target.selectionStart===0){//Left Arrow
+									if(e.keyCode===37&&e.currentTarget.selectionStart===0){//Left Arrow
 										setTimeout(()=>{
-											this.hourInput.current.focus();
+											this.hourInput.current?.focus();
 										}, 1);
 									}
 									if(e.keyCode===13){
 										this.addTime();
 									}
-									if(e.keyCode===8&&e.target.selectionStart===0){//back
+									if(e.keyCode===8&&e.currentTarget.selectionStart===0){//back
 										setTimeout(()=>{
-											this.hourInput.current.focus();
+											this.hourInput.current?.focus();
 										}, 1);
 									}
 								}}
@@ -204,7 +215,7 @@ class Home extends Component{
 					<div style={{display:"flex", justifyContent:"center", flexWrap:"wrap"}}>{/*下*/}
 						{videoIds.length>0&&videoIds.map((e, i)=>(
 							<div style={{width:220, height:246, border:"2px solid #fff", margin:20}}>
-								<YouTube videoId={e} opts={opts} onError={error=>console.log(error)} key={i}/>
+								<YouTube videoId={e} opts={opts} onError={(error:unknown)=>console.log(error)} key={i}/>
 							</div>
 						))}
 					</div>{/*下*/}
@@ -231,39 +242,35 @@ class Home extends Component{
 	};
 
 	addLock=false;//不連續觸發投票submit
-	addTime=async e=>{
+	addTime=async ()=>{
 		if(this.addLock===true){//連續滾
 			return;
 		}
 		this.addLock=true;//lock
-		var {hour, minute}=this.state;
+		const {hour, minute}=this.state;
 
 		//validate time
-		if(hour===""||minute===""||isNaN(hour)||isNaN(minute)){
+		if(hour===""||minute===""||isNaN(+hour)||isNaN(+minute)){
 			this.addLock=false;
 			return;
 		}
-		hour=+hour;
-		minute=+minute;
-		var d=DateTime.fromObject({hour, minute});
+		let hourNum=+hour;
+		let minuteNum=+minute;
+		var d=DateTime.fromObject({hour:hourNum, minute:minuteNum});
 		if(d.isValid===false){
 			this.addLock=false;
 			return;
 		}
-		if(hour>7||(hour===7&&minute>0)){//The valid time range to input is from 00:00 am to 07:00 am.
+		if(hourNum>7||(hourNum===7&&minuteNum>0)){//The valid time range to input is from 00:00 am to 07:00 am.
 			this.addLock=false;
 			return;
 		}
 		//validate time
 
 		//formalize
-		if(hour<10){
-			hour="0"+hour;
-		}
-		if(minute<10){
-			minute="0"+minute;
-		}
-		var time=hour+":"+minute;
+		const hourStr=hourNum<10?"0"+hourNum:String(hourNum);
+		const minuteStr=minuteNum<10?"0"+minuteNum:String(minuteNum);
+		var time=hourStr+":"+minuteStr;
 		//formalize
 
 		const cookies = new Cookies();//一天一次

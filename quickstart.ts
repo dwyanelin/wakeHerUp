@@ -1,7 +1,7 @@
-// Smoke-check the public YouTube Data API access used by server.js.
+// Smoke-check the public YouTube Data API access used by server.ts.
 // Usage: YOUTUBE_API_KEY=... node quickstart.js
 // Restrict the key to the YouTube Data API v3 in Google Cloud Console.
-const {google}=require('googleapis');
+import {google} from 'googleapis';
 
 async function main(){
 	if(!process.env.YOUTUBE_API_KEY){
@@ -14,18 +14,18 @@ async function main(){
 	});
 	const channel=(channelRes.data.items||[])[0];
 	if(!channel) throw new Error('No channel found.');
-	const playlistId=channel.contentDetails.relatedPlaylists.uploads;
+	const playlistId=channel.contentDetails?.relatedPlaylists?.uploads;
 	const videosRes=await service.playlistItems.list({
 		part:['snippet'],
 		playlistId,
 		maxResults:5
 	});
 	for(const item of videosRes.data.items||[]){
-		console.log(item.snippet.resourceId.videoId, item.snippet.title);
+		console.log(item.snippet?.resourceId?.videoId, item.snippet?.title);
 	}
 }
 
-main().catch(error=>{
-	console.error(error.message);
+main().catch((error:unknown)=>{
+	console.error(error instanceof Error?error.message:error);
 	process.exitCode=1;
 });

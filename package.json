@@ -2,11 +2,12 @@
   "name": "wakeHerUp",
   "version": "0.0.1",
   "description": "Wake her up.",
-  "main": "server.js",
+  "main": "server.ts",
   "scripts": {
-    "start": "node server",
+    "start": "tsx server.ts",
+    "typecheck": "tsc --noEmit",
     "heroku-postbuild": "pnpm --filter client build",
-    "dev": "pnpm --filter client build && node server"
+    "dev": "pnpm --filter client build && tsx server.ts"
   },
   "keywords": [
     "wake",
@@ -24,5 +25,12 @@
   "engines": {
     "node": ">=18"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/node": "^26.6.12",
+    "@types/node-schedule": "^2.1.8",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
 }

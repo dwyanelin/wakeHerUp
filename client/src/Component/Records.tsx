@@ -1,7 +1,16 @@
 import React, {Component} from "react";
 
-export default class Records extends Component{
-	state={
+interface RecordItem{
+	title:string;
+	content:string;
+}
+
+interface RecordsState{
+	records:RecordItem[];
+}
+
+export default class Records extends Component<Record<string, never>, RecordsState>{
+	state:RecordsState={
 		records:[],
 	};
 

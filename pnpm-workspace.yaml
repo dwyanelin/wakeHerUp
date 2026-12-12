@@ -1,5 +1,7 @@
 packages:
   - "client"
+allowBuilds:
+  esbuild: true
 overrides:
   websocket-driver: "^0.8.3"
   css-what: "^8.0.0"
