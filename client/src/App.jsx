@@ -11,6 +11,7 @@ import Records from "./Component/Records";//讀記錄檔Component
 
 import './css/wakeHerUp.css';//首頁css設定
 import Background from './image/background.jpg';//背景圖
+import instagramIcon from './image/instagram.png';
 
 import {DateTime} from "luxon";//判斷輸入isDate
 
@@ -125,7 +126,7 @@ class Home extends Component{
 								<div>starts from</div>
 								<div>00:00.</div></div>)}
 							</div>
-							<a style={{fontFamily:"helvetica-w01-light,sans-serif", fontSize:19, cursor:"pointer", textDecoration:"underline", marginRight:130}} onClick={()=>window.scroll({top:this.secondPage.current.offsetTop, behavior:'smooth'})} className="narrowScreenScroll">Vote when she will be woken ></a>
+							<a style={{fontFamily:"helvetica-w01-light,sans-serif", fontSize:19, cursor:"pointer", textDecoration:"underline", marginRight:130}} onClick={()=>window.scroll({top:this.secondPage.current.offsetTop, behavior:'smooth'})} className="narrowScreenScroll">Vote when she will be woken &gt;</a>
 						</div>{/*下右*/}
 					</div>{/*下*/}
 				</div>{/*第一頁*/}
@@ -207,7 +208,7 @@ class Home extends Component{
 							</div>
 						))}
 					</div>{/*下*/}
-					<div style={{alignSelf:"flex-end", margin:20, fontFamily:"helvetica-w01-light,sans-serif", fontSize:16, display:"flex", justifyContent:"space-between", alignItems:"center", width:260}}><a href="https://www.yihsinchu.com/" target="_blank" rel="noopener noreferrer" style={{color:"#fff", textDecoration:"none"}}>https://www.yihsinchu.com/</a><a href="https://www.instagram.com/yihsin_chu/?hl=ja" target="_blank" rel="noopener noreferrer"><img src={require("./image/instagram.png")} style={{width:50, height:50}} alt="Instagram"/></a></div>
+					<div style={{alignSelf:"flex-end", margin:20, fontFamily:"helvetica-w01-light,sans-serif", fontSize:16, display:"flex", justifyContent:"space-between", alignItems:"center", width:260}}><a href="https://www.yihsinchu.com/" target="_blank" rel="noopener noreferrer" style={{color:"#fff", textDecoration:"none"}}>https://www.yihsinchu.com/</a><a href="https://www.instagram.com/yihsin_chu/?hl=ja" target="_blank" rel="noopener noreferrer"><img src={instagramIcon} style={{width:50, height:50}} alt="Instagram"/></a></div>
 				</div>{/*第三頁*/}
 			</div>
 		);
