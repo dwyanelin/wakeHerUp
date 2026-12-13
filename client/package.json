@@ -27,6 +27,6 @@
     "preview": "vite preview"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   }
 }
